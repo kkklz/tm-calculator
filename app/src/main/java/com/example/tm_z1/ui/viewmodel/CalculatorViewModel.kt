@@ -35,27 +35,28 @@ class CalculatorViewModel : ViewModel() {
     fun onDigit(d: Char) {
         val s = _ui.value
         val newText = if (s.waitingForNewNumber || s.display == "0") d.toString() else s.display + d
-        _ui.value = s.copy(display = newText, waitingForNewNumber = false, ceClicked = false)
+        _ui.value = s.copy(display = newText, waitingForNewNumber = false, ceClicked = false, errorMessage = null)
     }
 
     fun onDot() {
         val s = _ui.value
 
-        if (s.waitingForNewNumber) {
-            _ui.value = s.copy(display = "0.", waitingForNewNumber = false, ceClicked = false)
-            return
-        }
-
         if (s.display.contains('.')) {
             return
         }
 
-        _ui.value = s.copy(display = s.display + ".", ceClicked = false)
+        if (s.waitingForNewNumber && s.pendingOp != null) {
+            _ui.value = s.copy(display = "0.", waitingForNewNumber = false, ceClicked = false, errorMessage = null)
+        } else if (s.waitingForNewNumber) {
+            _ui.value = s.copy(display = s.display + ".", waitingForNewNumber = false, ceClicked = false, errorMessage = null)
+        } else {
+            _ui.value = s.copy(display = s.display + ".", ceClicked = false, errorMessage = null)
+        }
     }
 
     fun onToggleSign() {
         val s = _ui.value
-        if (s.waitingForNewNumber) {
+        if (s.waitingForNewNumber && s.pendingOp != null) {
             return
         }
 
@@ -65,7 +66,7 @@ class CalculatorViewModel : ViewModel() {
         }
 
         val newText = if (text.startsWith("-")) text.drop(1) else "-$text"
-        _ui.value = s.copy(display = newText, ceClicked = false)
+        _ui.value = s.copy(display = newText, waitingForNewNumber = false, ceClicked = false, errorMessage = null)
     }
 
     fun onAllClear() {
@@ -77,7 +78,7 @@ class CalculatorViewModel : ViewModel() {
         _ui.value = if (s.ceClicked) {
             CalcUiState()
         } else {
-            s.copy(display = "0", waitingForNewNumber = true, ceClicked = true)
+            s.copy(display = "0", waitingForNewNumber = true, ceClicked = true, errorMessage = null)
         }
     }
 
@@ -104,7 +105,8 @@ class CalculatorViewModel : ViewModel() {
             pendingOp = op,
             waitingForNewNumber = true,
             ceClicked = false,
-            display = formatNumber(newAcc)
+            display = formatNumber(newAcc),
+            errorMessage = null
         )
     }
 
@@ -129,7 +131,8 @@ class CalculatorViewModel : ViewModel() {
             acc = null,
             pendingOp = null,
             waitingForNewNumber = true,
-            ceClicked = false
+            ceClicked = false,
+            errorMessage = null
         )
     }
 
@@ -150,7 +153,8 @@ class CalculatorViewModel : ViewModel() {
         _ui.value = s.copy(
             display = formatNumber(percent),
             waitingForNewNumber = true,
-            ceClicked = false
+            ceClicked = false,
+            errorMessage = null
         )
     }
 
@@ -204,7 +208,7 @@ class CalculatorViewModel : ViewModel() {
             return
         }
 
-        _ui.value = s.copy(display = formatNumber(result), waitingForNewNumber = true, ceClicked = false)
+        _ui.value = s.copy(display = formatNumber(result), waitingForNewNumber = true, ceClicked = false, errorMessage = null)
     }
 
     private fun computeBinary(a: Double, b: Double, op: Ops): Double? {
